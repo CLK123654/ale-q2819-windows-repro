@@ -1,0 +1,8 @@
+1.在MATLAB中读取localization_contract.json、probe_topology.csv和arrival_observations.csv
+2.核对probe_id唯一性、incident_id与probe_id联合主键、usable标记和事件集合
+3.按事件关联探针平面坐标，保留现有观测和缺测状态
+4.从合同搜索边界与step_km生成包含端点的候选网格
+5.逐候选计算传播时间，用arrival_ms减传播时间的中位数估计共同发射时刻
+6.回算残差与鲁棒目标，按objective_ms、x_km和y_km排序候选
+7.从最佳候选生成事件定位和逐探针残差，按合同阈值分类
+8.写出三张CSV和localization_summary.json，核对业务主键与数量

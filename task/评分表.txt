@@ -1,0 +1,85 @@
+总分100分
+
+1. 输入材料与业务主键
+分值：12分
+优先级：Gate项
+所属层级：L3输入数据导入与完整性层
+标准答案：程序读取probe_topology.csv、arrival_observations.csv和localization_contract.json；探针表包含7个唯一probe_id，到达表包含4起事件与24个唯一incident_id加probe_id组合
+关键字段：probe_id、x_km、y_km、incident_id、arrival_ms、usable
+容差：输入行序可以变化，按业务主键核对
+失败边界：探针主键重复、事件观测重复、usable记录丢失或修改输入到达时间时本项为0分
+可观察证据：完成版MATLAB程序、probe_topology.csv和arrival_observations.csv
+客观硬性标准：7条探针、4起事件和24条到达记录全部可关联
+阈值：主键覆盖率100%，重复数为0
+
+2. 传播几何与发射时刻
+分值：18分
+优先级：Gate项
+所属层级：L6领域计算与专业规则层
+标准答案：按propagation_speed_km_s把候选位置到探针的平面距离换算为毫秒；每个候选用arrival_ms减传播时间的中位数估计共同发射时刻
+关键字段：propagation_speed_km_s、emission_estimator、x_km、y_km、arrival_ms
+容差：传播时间与emission_ms绝对误差不超过0.000001ms
+失败边界：传播速度或单位错误、使用固定发射时刻、以单台探针作零时刻或在目标计算前排除偏钟记录时本项为0分
+可观察证据：run_localization.m、robust_grid_search.m和localization_contract.json
+客观硬性标准：全部usable记录参与每个候选的发射时刻估计
+阈值：参与率100%，单位错误数为0
+
+3. 搜索网格与候选排序
+分值：16分
+优先级：高权重项
+所属层级：L8运行验证与可执行行为层
+标准答案：搜索边界和step_km来自合同，四个端点纳入；每起事件覆盖12221个候选，并按objective_ms、x_km、y_km升序保留5个候选
+关键字段：search_bounds、step_km、candidate_rank、objective_ms、x_km、y_km
+容差：objective_ms绝对误差不超过0.000001ms
+失败边界：漏端点、改变步长、候选重复、排序键不完整或candidate_rank未覆盖1至5时本项为0分
+可观察证据：localization_contract.json、candidate_minima.csv和MATLAB网格构造
+客观硬性标准：4起事件各有5个唯一候选
+阈值：候选行数20，名次遗漏数为0
+
+4. 事件定位结果
+分值：18分
+优先级：Gate项
+所属层级：L7产物结构与专业对象层
+标准答案：incident_localization.csv按incident_id覆盖INC-A、INC-B、INC-C和INC-D；坐标、emission_ms、objective_ms、max_inlier_residual_ms和confidence_gap_ms均来自同一候选链
+关键字段：incident_id、x_km、y_km、emission_ms、objective_ms、max_inlier_residual_ms、confidence_gap_ms
+容差：坐标绝对误差不超过0.000001km，毫秒字段绝对误差不超过0.000001ms
+失败边界：事件缺失或重复、坐标和时间来自不同候选、单位错误或confidence_gap_ms方向颠倒时本项为0分
+可观察证据：incident_localization.csv、candidate_minima.csv和arrival_observations.csv
+客观硬性标准：4起事件各有1条最佳定位，目标差均大于0
+阈值：事件覆盖率100%
+
+5. 探针残差与偏钟归因
+分值：16分
+优先级：Gate项
+所属层级：L9跨产物一致性与可追溯层
+标准答案：probe_residuals.csv按incident_id与probe_id覆盖24条输入记录，arrival_ms保持不变；classification按abs(residual_ms)大于outlier_threshold_ms判为OUTLIER
+关键字段：incident_id、probe_id、arrival_ms、residual_ms、classification
+容差：residual_ms绝对误差不超过0.000001ms
+失败边界：增删观测、主键错位、修改arrival_ms、提前过滤偏钟记录或把等于阈值判为OUTLIER时本项为0分
+可观察证据：arrival_observations.csv、probe_residuals.csv和localization_contract.json
+客观硬性标准：24个联合主键全部一致，每起事件的分类可由残差与阈值复算
+阈值：主键遗漏数为0，分类错误数为0
+
+6. 复盘汇总
+分值：10分
+优先级：高权重项
+所属层级：L9跨产物一致性与可追溯层
+标准答案：localization_summary.json包含contract_id、runtime_family、incidents、observations、outliers、candidate_rows和grid_points_per_incident，并与三张CSV及合同一致
+关键字段：contract_id、runtime_family、incidents、observations、outliers、candidate_rows、grid_points_per_incident
+容差：JSON键序和缩进可以变化
+失败边界：必需键缺失、数量与结果表矛盾或contract_id与输入合同不一致时本项为0分
+可观察证据：localization_summary.json、三张CSV和localization_contract.json
+客观硬性标准：7个汇总字段全部能由输入或结果表复核
+阈值：跨文件数量差异为0
+
+7. MATLAB程序与交付边界
+分值：10分
+优先级：普通项
+所属层级：L2软件工具操作层
+标准答案：交付run_localization.m、可选辅助函数、incident_localization.csv、probe_residuals.csv、candidate_minima.csv、localization_summary.json和README.md；入口接收输入根与结果根
+关键字段：文件名、入口参数、结果路径和说明
+容差：辅助函数数量、源码排版、CSV行序与README段落可以变化
+失败边界：缺少入口、任一业务结果不可读、依赖额外工具箱或说明与程序调用不一致时本项为0分
+可观察证据：交付目录、MATLAB源码、四份结果和README.md
+客观硬性标准：7个固定业务交付文件存在并可打开
+阈值：交付命中率100%
